@@ -73,11 +73,14 @@ protected:
 
   ramses_esp::RamsesAddress controller_address_;
   uint8_t relay_index_{0};
-  uint32_t keep_alive_ms_{5 * 60 * 1000};
-  uint8_t burst_count_{5};
-  uint32_t burst_interval_ms_{5000};
+  // Defaults match a real DTS92-style thermostat (12:253404, RF capture):
+  // 3 copies ~1 s apart, on change and every 10 min.
+  uint32_t keep_alive_ms_{10 * 60 * 1000};
+  uint8_t burst_count_{3};
+  uint32_t burst_interval_ms_{1000};
   bool yield_to_controller_{true};
-  uint32_t controller_timeout_ms_{20 * 60 * 1000};
+  // Two missed 10-min keep-alives plus margin.
+  uint32_t controller_timeout_ms_{25 * 60 * 1000};
 
   std::optional<float> demand_;
   uint32_t cycle_start_ms_{0};

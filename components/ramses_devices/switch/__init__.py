@@ -68,15 +68,15 @@ CONFIG_SCHEMA = cv.All(
                 cv.percentage, cv.Range(min=0.005, max=1.0)
             ),
             cv.Optional(
-                CONF_KEEP_ALIVE_INTERVAL, default="5min"
+                CONF_KEEP_ALIVE_INTERVAL, default="10min"
             ): cv.positive_time_period_milliseconds,
-            cv.Optional(CONF_BURST_COUNT, default=5): cv.int_range(min=1, max=20),
+            cv.Optional(CONF_BURST_COUNT, default=3): cv.int_range(min=1, max=20),
             cv.Optional(
-                CONF_BURST_INTERVAL, default="5s"
+                CONF_BURST_INTERVAL, default="1s"
             ): cv.positive_time_period_milliseconds,
             cv.Optional(CONF_YIELD_TO_CONTROLLER, default=True): cv.boolean,
             cv.Optional(
-                CONF_CONTROLLER_TIMEOUT, default="20min"
+                CONF_CONTROLLER_TIMEOUT, default="25min"
             ): cv.positive_time_period_milliseconds,
             cv.Optional(CONF_CONTROLLER_ACTIVE): binary_sensor.binary_sensor_schema(
                 device_class="connectivity",

@@ -185,6 +185,20 @@ void test_clear_demand_and_wrap() {
   TEST_ASSERT(sent == 5, "burst completes across millis() wrap");
 }
 
+void test_defaults_match_thermostat() {
+  std::cout << "\n--- Scheduler: defaults match the real thermostat ---\n";
+  RelayDemandScheduler s;
+  s.set_controller_address(RamsesAddress::from_string("12:253404"));
+  s.set_demand(100.0f, 0);
+  auto out = run(s, 0, 21 * MIN);
+  TEST_ASSERT(out.size() == 9, "three bursts of three in 21 minutes");
+  TEST_ASSERT(out[1].t == 1 * SEC && out[2].t == 2 * SEC,
+              "default burst copies 1s apart");
+  TEST_ASSERT(out[3].t == 10 * MIN, "default keep-alive is 10 min");
+  TEST_ASSERT(s.get_controller_timeout_ms() == 25 * MIN,
+              "default controller timeout is 25 min");
+}
+
 int main() {
   std::cout << "========================================\n";
   std::cout << "Running Relay Demand Scheduler Tests\n";
@@ -198,6 +212,7 @@ int main() {
   test_override_mode();
   test_unrelated_traffic_ignored();
   test_clear_demand_and_wrap();
+  test_defaults_match_thermostat();
 
   std::cout << "\n========================================\n";
   std::cout << "Results: " << tests_passed << "/" << tests_run

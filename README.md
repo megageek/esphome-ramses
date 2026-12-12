@@ -225,6 +225,7 @@ Monitors binary equipment states and alerts.
 #### 6. Relay Control (`switch.ramses_devices`)
 Drives a BDR91 wireless relay (e.g. a boiler relay) directly from the ESP32, without re-binding it. The relay stays bound to its OEM controller/thermostat; the switch sends `0008` relay demand broadcasts **as that controller** (`I --- <controller> --:------ <controller> 0008 002 <idx><demand>`), so the relay accepts them as normal.
 
+- The timing defaults copy a real DTS92-style thermostat, measured over RF: 3 copies about 1 s apart, sent at once on a change and every 10 minutes otherwise.
 - Every change, and every `keep_alive_interval` after that, sends a burst of `burst_count` packets `burst_interval` apart, so a single lost packet doesn't leave the relay in the wrong state and the relay's comms-loss failsafe never trips.
 - With `yield_to_controller: true` (the default) nothing is sent while the real controller has been heard within `controller_timeout`, so the OEM thermostat always wins. Once it goes silent the gateway takes over straight away. The optional `controller_active` binary sensor shows which one is in charge.
 - Add the optional `demand` number to send a percentage instead of plain on/off. The switch and the number share one sender: setting the number to a non-zero value turns the switch on at that level, `0` turns it off, and turning the switch back on resumes the last non-zero level (kept across reboots). The BDR91 turns a partial demand into time-proportional on/off cycles (TPI, at the cycle rate the controller configured with `1100`), so its `3EF0` state will toggle within each cycle.
@@ -257,11 +258,11 @@ binary_sensor:
 | `device_address` | — | The relay's own address (logged only). |
 | `relay_index` | `0` | Relay/domain index in the `0008` payload. |
 | `on_demand` | `100%` | Demand sent when on (`100%` = `0xC8`). Lower values make the BDR91 cycle on/off (TPI). Off always sends `0%`. |
-| `keep_alive_interval` | `5min` | How often the current demand is re-sent. |
-| `burst_count` | `5` | Packets per transmission. |
-| `burst_interval` | `5s` | Gap between packets in a burst. |
+| `keep_alive_interval` | `10min` | How often the current demand is re-sent. |
+| `burst_count` | `3` | Packets per transmission. |
+| `burst_interval` | `1s` | Gap between packets in a burst. |
 | `yield_to_controller` | `true` | Stay silent while the real controller is active. |
-| `controller_timeout` | `20min` | How long after the controller was last heard it still counts as active. |
+| `controller_timeout` | `25min` | How long after the controller was last heard it still counts as active. |
 | `controller_active` | — | Optional binary sensor: true while the controller is active. |
 | `demand` | — | Optional number (0–100 %) for percentage demand. Accepts the usual number options plus `step` (default `1`, minimum `0.5`, the BDR91's resolution). Its last non-zero value replaces `on_demand` as the level used when the switch is turned on. |
 
