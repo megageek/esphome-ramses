@@ -53,10 +53,10 @@ SENSOR_TYPES = {
 }
 
 CONFIG_SCHEMA = (
-    sensor.sensor_schema(
-        RamsesSensor,
-        accuracy_decimals=0,
-    )
+    # No accuracy_decimals default here: RamsesSensor::setup() applies the
+    # per-type precision (e.g. 1 decimal for temperatures) unless the user
+    # sets accuracy_decimals explicitly.
+    sensor.sensor_schema(RamsesSensor)
     .extend(
         {
             cv.GenerateID(CONF_RAMSES_ESP_ID): cv.use_id(cg.Component),
