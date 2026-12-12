@@ -1,4 +1,5 @@
 #include "components/ramses_esp/ramses_decoder.h"
+#include "components/ramses_esp/ramses_codec.h"
 #include <cassert>
 #include <cmath>
 #include <cstring>
@@ -803,6 +804,25 @@ void test_relay_demand_encoder_0008() {
   TEST_ASSERT(partial.to_hgi80() ==
                   "---  I --- 12:253404 --:------ 12:253404 0008 002 004B",
               "0008 37.5% encodes as 004B (0.5% resolution)");
+
+  // The on-air header carries the verb in bits 4-5. Opcode/length flags used
+  // to be OR-ed into the same bits of `fields`, turning every built message
+  // into RP on air while to_hgi80() still printed the intended verb.
+  TEST_ASSERT(((ramses_encode_header(on.fields) >> 4) & 0x03) == RAMSES_MSG_I,
+              "built 0008 goes on air as I, not RP");
+  TEST_ASSERT(on.is_valid(), "built 0008 passes is_valid()");
+  RamsesMessage rq = RamsesMessage::query()
+                         .addr0(dts)
+                         .addr1(RamsesAddress::from_string("13:193551"))
+                         .opcode(0x3EF0)
+                         .payload({0x00})
+                         .build();
+  TEST_ASSERT(((ramses_encode_header(rq.fields) >> 4) & 0x03) == RAMSES_MSG_RQ,
+              "built RQ goes on air as RQ");
+  std::vector<uint8_t> raw = on.to_raw_frame();
+  uint8_t hdr = (manchester_decode(raw[25]) << 4) | manchester_decode(raw[26]);
+  TEST_ASSERT(((hdr >> 4) & 0x03) == RAMSES_MSG_I,
+              "raw frame header byte decodes to I");
 
   TEST_ASSERT(RelayDemandPayload::demand_to_raw(150.0f) == 200,
               "demand_to_raw clamps above 100%");
