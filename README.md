@@ -186,7 +186,7 @@ Monitors temperatures, demands, ventilation telemetry, and OpenTherm boiler data
 | `zone_setpoint` | Target setpoint temperature of a zone (`zone_index`) | Evohome Controller |
 | `outdoor_temperature` | External ambient outdoor temperature | Outdoor Sensor / Weather Bridge |
 | `heat_demand` | Radiator / zone actuator heat demand percentage (0–100%) | Radiator TRV (`04:xxxxxx`) |
-| `relay_demand` | BDR91 wireless relay demand percentage (filtered by `relay_index`) | BDR91 Relay (`13:xxxxxx`) |
+| `relay_demand` | Relay demand percentage sent to a BDR91 (filtered by `relay_index`). Use the address of the controller/thermostat that sends the `0008` demand, not the relay's. | Controller (`01:`) / Thermostat (`12:`, `22:`, `34:`) |
 | `co2` | Indoor carbon dioxide level (ppm) | Ventilation Sensor (`32:xxxxxx`) |
 | `indoor_humidity` | Relative humidity percentage (%) | Ventilation Sensor / Thermostat |
 | `outdoor_humidity` | External relative humidity percentage (%) | Outdoor Sensor |
@@ -221,6 +221,48 @@ Monitors binary equipment states and alerts.
 | `bypass_active` | True when the ventilation summer bypass is open. |
 | `battery_low` | True when a battery-powered device (TRV/sensor) indicates low battery. |
 | `actuator_relay` | True when an actuator relay contact is energized. |
+
+#### 6. Relay Control (`switch.ramses_devices`)
+Drives a BDR91 wireless relay (e.g. a boiler relay) directly from the ESP32, without re-binding it. The relay stays bound to its OEM controller/thermostat; the switch sends `0008` relay demand broadcasts **as that controller** (`I --- <controller> --:------ <controller> 0008 002 <idx><demand>`), so the relay accepts them as normal.
+
+- Every change, and every `keep_alive_interval` after that, sends a burst of `burst_count` packets `burst_interval` apart, so a single lost packet doesn't leave the relay in the wrong state and the relay's comms-loss failsafe never trips.
+- With `yield_to_controller: true` (the default) nothing is sent while the real controller has been heard within `controller_timeout`, so the OEM thermostat always wins. Once it goes silent the gateway takes over straight away. The optional `controller_active` binary sensor shows which one is in charge.
+- To see whether the relay actually switched, pair it with a `binary_sensor` of type `actuator_relay` on the relay's address (it reports via `3EF0`).
+
+```yaml
+switch:
+  - platform: ramses_devices
+    ramses_esp_id: ramses_hub
+    name: "Boiler Control"
+    controller_address: "12:253404"   # the thermostat/controller the BDR91 is bound to
+    device_address: "13:193551"       # the BDR91 itself (informational)
+    restore_mode: RESTORE_DEFAULT_OFF
+    controller_active:
+      name: "Thermostat Active"
+
+binary_sensor:
+  - platform: ramses_devices
+    ramses_esp_id: ramses_hub
+    type: actuator_relay
+    name: "Boiler Relay State"
+    device_address: "13:193551"
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `controller_address` | **required** | Address the relay is bound to. Packets are sent with this as the source. |
+| `device_address` | — | The relay's own address (logged only). |
+| `relay_index` | `0` | Relay/domain index in the `0008` payload. |
+| `on_demand` | `100%` | Demand sent when on (`100%` = `0xC8`). Lower values make the BDR91 cycle on/off (TPI). Off always sends `0%`. |
+| `keep_alive_interval` | `5min` | How often the current demand is re-sent. |
+| `burst_count` | `5` | Packets per transmission. |
+| `burst_interval` | `5s` | Gap between packets in a burst. |
+| `yield_to_controller` | `true` | Stay silent while the real controller is active. |
+| `controller_timeout` | `20min` | How long after the controller was last heard it still counts as active. |
+| `controller_active` | — | Optional binary sensor: true while the controller is active. |
+
+> [!WARNING]
+> The ESP32 can't hear its own transmissions, but it does hear any **other** device sending as the same controller address. If you run a second gateway that impersonates the controller (e.g. an older Node-RED/CUL setup) at the same time, each will see the other as "the controller" and yield. Turn the other sender off first.
 
 ### Active Polling
 

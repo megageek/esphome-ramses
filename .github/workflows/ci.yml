@@ -57,6 +57,7 @@ jobs:
           - esp32-c6-ramses.yaml
           - esp32-c6-ramses-mqtt.yaml
           - esp32-c6-ramses-discovery.yaml
+          - esp32-c6-ramses-relay-control.yaml
     steps:
       - uses: actions/checkout@v4
 

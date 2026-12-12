@@ -1,0 +1,81 @@
+# ==============================================================================
+# Example: drive a BDR91 boiler relay from the ESP32 (relay control switch)
+# Pinout: CS=GPIO18, SCK=GPIO6, MOSI=GPIO7, MISO=GPIO2, GDO0=GPIO15, GDO2=GPIO14
+#
+# The BDR91 stays bound to its OEM thermostat/controller. The switch sends 0008
+# relay demand as that controller, and stays quiet while the real controller
+# is active (yield_to_controller).
+# ==============================================================================
+
+substitutions:
+  name: "esphome-ramses-relay-control"
+  friendly_name: "RAMSES Relay Control"
+  relay_address: "13:123456"      # the BDR91
+  controller_address: "12:123456" # the thermostat/controller it is bound to
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  devices:
+    - id: boiler_relay
+      name: "BDR91 Relay ${relay_address}"
+      relation: via
+
+esp32:
+  board: esp32-c6-devkitc-1
+  variant: esp32c6
+  framework:
+    type: esp-idf
+
+external_components:
+  - source: components
+    components: [ramses_esp, ramses_devices]
+
+logger:
+  level: DEBUG
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  ap:
+
+ramses_esp:
+  id: ramses_hub
+  sck_pin: GPIO6
+  miso_pin: GPIO2
+  mosi_pin: GPIO7
+  cs_pin: GPIO18
+  gdo0_pin: GPIO15
+  gdo2_pin: GPIO14
+
+switch:
+  - platform: ramses_devices
+    ramses_esp_id: ramses_hub
+    name: "Boiler Control"
+    controller_address: ${controller_address}
+    device_address: ${relay_address}
+    restore_mode: RESTORE_DEFAULT_OFF
+    device_id: boiler_relay
+    controller_active:
+      name: "Thermostat Active"
+      device_id: boiler_relay
+
+binary_sensor:
+  - platform: ramses_devices
+    ramses_esp_id: ramses_hub
+    type: actuator_relay
+    name: "Relay State"
+    device_address: ${relay_address}
+    device_id: boiler_relay
+
+sensor:
+  - platform: ramses_devices
+    ramses_esp_id: ramses_hub
+    type: relay_demand
+    name: "Thermostat Demand"
+    device_address: ${controller_address}
+    relay_index: 0
+    device_id: boiler_relay

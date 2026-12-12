@@ -495,6 +495,17 @@ struct RelayDemandPayload {
 
   static std::optional<RelayDemandPayload> decode(const uint8_t *payload,
                                                   size_t len);
+
+  // Converts 0-100% into the 0-200 (0x00-0xC8) wire value, clamped.
+  static uint8_t demand_to_raw(float demand_percent);
+
+  // Builds the relay demand broadcast a controller/thermostat (e.g. a 12:
+  // DTS92 or 01: evohome) sends to its bound BDR91 relay:
+  //   I --- <src> --:------ <src> 0008 002 <relay_index><demand>
+  // Sending this with `src` set to the relay's bound controller address
+  // lets the gateway drive the relay without re-binding it.
+  static RamsesMessage encode_info(const RamsesAddress &src,
+                                   uint8_t relay_index, float demand_percent);
 };
 
 // ----------------------------------------------------------------------

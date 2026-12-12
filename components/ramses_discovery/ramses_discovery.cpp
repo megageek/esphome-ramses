@@ -2074,6 +2074,7 @@ std::string RamsesDiscoveryComponent::generate_yaml() const {
       }
       ss << "    - id: " << sanitize_device_id(kv.second.address) << "\n";
       ss << "      name: \"" << get_device_title(kv.second) << "\"\n";
+      ss << "      relation: via\n";
     }
   }
   if (has_devices) {

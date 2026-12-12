@@ -83,6 +83,14 @@ add_executable(test_devices_water_heater
     ../components/ramses_devices/ramses_water_heater.cpp
 )
 
+add_executable(test_relay_scheduler
+    test_relay_scheduler.cpp
+    ../components/ramses_esp/ramses_codec.cpp
+    ../components/ramses_esp/ramses_message.cpp
+    ../components/ramses_esp/ramses_decoder.cpp
+    ../components/ramses_devices/relay_demand_scheduler.cpp
+)
+
 add_executable(test_parser_corpus
     test_parser_corpus.cpp
     ../components/ramses_esp/ramses_codec.cpp
@@ -143,3 +151,4 @@ add_test(NAME ParserCorpusTest COMMAND test_parser_corpus "${CMAKE_CURRENT_SOURC
 add_test(NAME DiscoveryTest COMMAND test_discovery)
 add_test(NAME NvsStorageTest COMMAND test_nvs_storage)
 add_test(NAME PollerTest COMMAND test_poller)
+add_test(NAME RelaySchedulerTest COMMAND test_relay_scheduler)

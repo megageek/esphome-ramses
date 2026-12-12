@@ -1360,6 +1360,25 @@ RelayDemandPayload::decode(const uint8_t *payload, size_t len) {
   return res;
 }
 
+uint8_t RelayDemandPayload::demand_to_raw(float demand_percent) {
+  if (!(demand_percent > 0.0f)) // also catches NaN
+    return 0;
+  if (demand_percent >= 100.0f)
+    return 200;
+  return static_cast<uint8_t>(std::lround(demand_percent * 2.0f));
+}
+
+RamsesMessage RelayDemandPayload::encode_info(const RamsesAddress &src,
+                                              uint8_t relay_index,
+                                              float demand_percent) {
+  return RamsesMessageBuilder::info()
+      .addr0(src)
+      .addr2(src)
+      .opcode(0x0008)
+      .payload_packed<RelayDemandFmt>(relay_index,
+                                      demand_to_raw(demand_percent));
+}
+
 // ----------------------------------------------------------------------
 // Opcode 0x12B0: Window / Door Contact Sensor
 // ramses_rf reference: ramses_rf/payloads/heating.py:WindowStatePayload

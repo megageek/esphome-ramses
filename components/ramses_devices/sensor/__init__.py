@@ -4,6 +4,7 @@ from esphome.components import sensor
 
 from .. import (
     CONF_DEVICE_ADDRESS,
+    CONF_RAMSES_ADDRESS,
     CONF_RAMSES_ESP_ID,
     RamsesEntityBase,
     ramses_devices_ns,
@@ -15,7 +16,7 @@ DEPENDENCIES = ["ramses_esp"]
 RamsesSensor = ramses_devices_ns.class_(
     "RamsesSensor", sensor.Sensor, cg.Component, RamsesEntityBase
 )
-RamsesSensorType = ramses_devices_ns.enum("RamsesSensorType")
+RamsesSensorType = ramses_devices_ns.enum("RamsesSensorType", is_class=True)
 
 CONF_ZONE_INDEX = "zone_index"
 CONF_RELAY_INDEX = "relay_index"
@@ -61,6 +62,7 @@ CONFIG_SCHEMA = (
             cv.GenerateID(CONF_RAMSES_ESP_ID): cv.use_id(cg.Component),
             cv.Required(CONF_TYPE): cv.enum(SENSOR_TYPES, lower=True),
             cv.Optional(CONF_DEVICE_ADDRESS): cv.string,
+            cv.Optional(CONF_RAMSES_ADDRESS): cv.string,
             cv.Optional(CONF_ZONE_INDEX): cv.int_range(min=0, max=255),
             cv.Optional(CONF_RELAY_INDEX): cv.int_range(min=0, max=255),
         }
@@ -78,8 +80,9 @@ async def to_code(config):
     cg.add(var.set_parent(hub))
     cg.add(var.set_sensor_type(config[CONF_TYPE]))
 
-    if CONF_DEVICE_ADDRESS in config:
-        cg.add(var.set_device_address(config[CONF_DEVICE_ADDRESS]))
+    addr = config.get(CONF_DEVICE_ADDRESS) or config.get(CONF_RAMSES_ADDRESS)
+    if addr is not None:
+        cg.add(var.set_device_address(addr))
     if CONF_ZONE_INDEX in config:
         cg.add(var.set_zone_index(config[CONF_ZONE_INDEX]))
     if CONF_RELAY_INDEX in config:

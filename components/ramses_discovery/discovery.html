@@ -1400,16 +1400,15 @@
       else if (dev.device_type === "relay") {
         list.push({
           domain: "binary_sensor",
-          type: "relay_state",
-          configKey: "relay_state",
+          type: "actuator_relay",
+          configKey: "actuator_relay",
           icon: "🔌",
           name: `${friendly} Relay State`,
           description: "BDR91 wireless relay switch status (On/Off)",
           yaml: {
-            type: "relay_state",
+            type: "actuator_relay",
             name: `"Relay State"`,
             ramses_address: `"${addr}"`,
-            relay_index: 0,
             device_id: subSlug
           }
         });
@@ -1574,7 +1573,7 @@
       }
 
       let out = `# Sub-Device: ${friendly} (${addr})\n`;
-      out += `esphome:\n  devices:\n    - id: ${subSlug}\n      name: "${friendly}"\n\n`;
+      out += `esphome:\n  devices:\n    - id: ${subSlug}\n      name: "${friendly}"\n      relation: via\n\n`;
 
       const domains = ["climate", "water_heater", "fan", "sensor", "binary_sensor"];
       domains.forEach(d => {
@@ -1603,7 +1602,7 @@
       entityDevices.forEach(dev => {
         const friendly = getDeviceFriendlyName(dev);
         const subSlug = getDeviceSlug(dev.address);
-        yaml += `    - id: ${subSlug}\n      name: "${friendly}"\n`;
+        yaml += `    - id: ${subSlug}\n      name: "${friendly}"\n      relation: via\n`;
       });
       yaml += "\n";
 

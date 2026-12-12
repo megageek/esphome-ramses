@@ -780,6 +780,42 @@ void test_polling_query_encoders_and_ot_decode() {
               "3220 Unknown-DataId ignores temperature value");
 }
 
+void test_relay_demand_encoder_0008() {
+  std::cout << "\n--- Testing Relay Demand 0008 Encoder ---\n";
+  RamsesAddress dts = RamsesAddress::from_string("12:253404");
+
+  RamsesMessage on = RelayDemandPayload::encode_info(dts, 0, 100.0f);
+  TEST_ASSERT(on.to_hgi80() ==
+                  "---  I --- 12:253404 --:------ 12:253404 0008 002 00C8",
+              "0008 100% encodes as 00C8 from the impersonated controller");
+
+  RamsesMessage off = RelayDemandPayload::encode_info(dts, 0, 0.0f);
+  TEST_ASSERT(off.to_hgi80() ==
+                  "---  I --- 12:253404 --:------ 12:253404 0008 002 0000",
+              "0008 0% encodes as 0000");
+
+  RamsesMessage half = RelayDemandPayload::encode_info(dts, 0, 50.0f);
+  TEST_ASSERT(half.to_hgi80() ==
+                  "---  I --- 12:253404 --:------ 12:253404 0008 002 0064",
+              "0008 50% encodes as 0064");
+
+  TEST_ASSERT(RelayDemandPayload::demand_to_raw(150.0f) == 200,
+              "demand_to_raw clamps above 100%");
+  TEST_ASSERT(RelayDemandPayload::demand_to_raw(-5.0f) == 0,
+              "demand_to_raw clamps below 0%");
+  TEST_ASSERT(RelayDemandPayload::demand_to_raw(NAN) == 0,
+              "demand_to_raw maps NaN to 0");
+
+  auto rt = RelayDemandPayload::decode(half.payload, half.n_payload);
+  TEST_ASSERT(rt.has_value() && rt->relay_index == 0 &&
+                  std::fabs(rt->demand_percent - 50.0f) < 0.01f,
+              "0008 encode/decode round-trip");
+
+  RamsesMessage parsed;
+  TEST_ASSERT(parsed.from_hgi80(on.to_hgi80()) && parsed.is_valid(),
+              "0008 broadcast survives HGI80 round-trip");
+}
+
 int main() {
   std::cout << "========================================\n";
   std::cout << "Running Ramses Opcode Codecs & Edge Cases Unit Tests\n";
@@ -805,6 +841,7 @@ int main() {
   test_opentherm_and_dhw_codecs();
   test_struct_unpack_helpers();
   test_polling_query_encoders_and_ot_decode();
+  test_relay_demand_encoder_0008();
 
   std::cout << "\n========================================\n";
   std::cout << "Results: " << tests_passed << "/" << tests_run
