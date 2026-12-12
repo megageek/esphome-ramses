@@ -1,6 +1,7 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import binary_sensor, switch
+from esphome.components import binary_sensor, number, switch
+from esphome.const import CONF_STEP
 
 from .. import (
     CONF_CONTROLLER_ADDRESS,
@@ -14,7 +15,7 @@ from .. import (
     validate_ramses_address,
 )
 
-AUTO_LOAD = ["ramses_devices", "binary_sensor"]
+AUTO_LOAD = ["ramses_devices", "binary_sensor", "number"]
 DEPENDENCIES = ["ramses_esp"]
 
 CONF_TYPE = "type"
@@ -25,11 +26,15 @@ CONF_BURST_INTERVAL = "burst_interval"
 CONF_YIELD_TO_CONTROLLER = "yield_to_controller"
 CONF_CONTROLLER_TIMEOUT = "controller_timeout"
 CONF_CONTROLLER_ACTIVE = "controller_active"
+CONF_DEMAND = "demand"
 
 TYPE_RELAY_DEMAND = "relay_demand"
 
 RamsesRelaySwitch = ramses_devices_ns.class_(
     "RamsesRelaySwitch", switch.Switch, cg.Component, RamsesEntityBase
+)
+RamsesRelayDemandNumber = ramses_devices_ns.class_(
+    "RamsesRelayDemandNumber", number.Number
 )
 
 
@@ -77,6 +82,19 @@ CONFIG_SCHEMA = cv.All(
                 device_class="connectivity",
                 entity_category="diagnostic",
             ),
+            # Optional percentage control sharing the switch's sender.
+            cv.Optional(CONF_DEMAND): number.number_schema(
+                RamsesRelayDemandNumber,
+                icon="mdi:fire",
+                unit_of_measurement="%",
+            ).extend(
+                {
+                    # BDR91 resolution is 0.5 % (raw 0-200).
+                    cv.Optional(CONF_STEP, default=1.0): cv.All(
+                        cv.positive_float, cv.Range(min=0.5, max=100.0)
+                    ),
+                }
+            ),
         }
     )
     .extend(cv.COMPONENT_SCHEMA),
@@ -113,3 +131,11 @@ async def to_code(config):
     if CONF_CONTROLLER_ACTIVE in config:
         sens = await binary_sensor.new_binary_sensor(config[CONF_CONTROLLER_ACTIVE])
         cg.add(var.set_controller_active_sensor(sens))
+
+    if CONF_DEMAND in config:
+        conf = config[CONF_DEMAND]
+        num = await number.new_number(
+            conf, min_value=0.0, max_value=100.0, step=conf[CONF_STEP]
+        )
+        cg.add(num.set_parent(var))
+        cg.add(var.set_demand_number(num))

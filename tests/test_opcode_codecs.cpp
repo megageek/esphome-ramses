@@ -799,6 +799,11 @@ void test_relay_demand_encoder_0008() {
                   "---  I --- 12:253404 --:------ 12:253404 0008 002 0064",
               "0008 50% encodes as 0064");
 
+  RamsesMessage partial = RelayDemandPayload::encode_info(dts, 0, 37.5f);
+  TEST_ASSERT(partial.to_hgi80() ==
+                  "---  I --- 12:253404 --:------ 12:253404 0008 002 004B",
+              "0008 37.5% encodes as 004B (0.5% resolution)");
+
   TEST_ASSERT(RelayDemandPayload::demand_to_raw(150.0f) == 200,
               "demand_to_raw clamps above 100%");
   TEST_ASSERT(RelayDemandPayload::demand_to_raw(-5.0f) == 0,

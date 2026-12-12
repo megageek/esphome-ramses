@@ -13,9 +13,29 @@
 #ifdef USE_BINARY_SENSOR
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #endif
+#ifdef USE_NUMBER
+#include "esphome/components/number/number.h"
+#include "esphome/core/preferences.h"
+#endif
 
 namespace esphome {
 namespace ramses_devices {
+
+class RamsesRelaySwitch;
+
+#ifdef USE_NUMBER
+// Optional percentage front-end for RamsesRelaySwitch. Both entities drive
+// the same scheduler, so there is only ever one sender impersonating the
+// controller.
+class RamsesRelayDemandNumber : public number::Number {
+public:
+  void set_parent(RamsesRelaySwitch *parent) { this->parent_ = parent; }
+
+protected:
+  void control(float value) override;
+  RamsesRelaySwitch *parent_{nullptr};
+};
+#endif
 
 // On/off control of a BDR91-style relay (e.g. a boiler relay) by sending
 // 0008 relay demand as the controller the relay is bound to. See
@@ -48,6 +68,13 @@ public:
     this->controller_active_sensor_ = s;
   }
 #endif
+#ifdef USE_NUMBER
+  void set_demand_number(RamsesRelayDemandNumber *n) { this->demand_number_ = n; }
+#endif
+
+  // Send an explicit demand (0-100 %). 0 turns the switch off; any other
+  // value turns it on and becomes the level used by the next turn_on().
+  void set_demand_percent(float percent);
 
   RelayDemandScheduler &scheduler() { return this->scheduler_; }
 
@@ -65,13 +92,22 @@ protected:
   }
   void handle_message(const ramses_esp::RamsesMessage &msg) override;
   void publish_controller_active_(bool active);
+  void apply_demand_(float percent);
+
 
   RelayDemandScheduler scheduler_;
   float on_demand_{100.0f};
+  // Level used by turn_on(): on_demand_, or the last non-zero value set via
+  // the demand number (restored across reboots).
+  float level_{100.0f};
   bool controller_active_published_{false};
   bool controller_active_known_{false};
 #ifdef USE_BINARY_SENSOR
   binary_sensor::BinarySensor *controller_active_sensor_{nullptr};
+#endif
+#ifdef USE_NUMBER
+  RamsesRelayDemandNumber *demand_number_{nullptr};
+  ESPPreferenceObject level_pref_;
 #endif
 };
 

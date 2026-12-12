@@ -62,6 +62,9 @@ switch:
     controller_active:
       name: "Thermostat Active"
       device_id: boiler_relay
+    demand:
+      name: "Boiler Demand"
+      device_id: boiler_relay
 
 binary_sensor:
   - platform: ramses_devices
